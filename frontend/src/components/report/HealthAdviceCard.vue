@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { HealthAdvice } from '@/api/types'
+import type { HealthAdvice, ExerciseAdviceItem } from '@/api/types'
 import { useSpeechSynthesis } from '@/composables/useSpeechSynthesis'
 import SectionCard from './SectionCard.vue'
 
@@ -23,11 +23,19 @@ const cards = computed(() => {
   const hint = props.emptyHint
   const useHint = !props.advice && hint
   return [
-    { key: 'exercise', title: '运动建议', cls: 'green', text: props.advice?.exercise || (useHint ? hint : PLACEHOLDER.exercise), btn: '查看运动计划' },
-    { key: 'sleep', title: '睡眠建议', cls: 'purple', text: props.advice?.sleep || (useHint ? hint : PLACEHOLDER.sleep), btn: '查看改善方法' },
-    { key: 'nutrition', title: '饮食建议', cls: 'orange', text: props.advice?.nutrition || (useHint ? hint : PLACEHOLDER.nutrition), btn: '查看饮食方案' },
+    { key: 'exercise', title: '运动建议', cls: 'green', text: props.advice?.exercise || (useHint ? hint : PLACEHOLDER.exercise), btn: '查看运动计划', exercises: props.advice?.exercises || null },
+    { key: 'sleep', title: '睡眠建议', cls: 'purple', text: props.advice?.sleep || (useHint ? hint : PLACEHOLDER.sleep), btn: '查看改善方法', exercises: null },
+    { key: 'nutrition', title: '饮食建议', cls: 'orange', text: props.advice?.nutrition || (useHint ? hint : PLACEHOLDER.nutrition), btn: '查看饮食方案', exercises: null },
   ]
 })
+
+function fmtItem(ex: ExerciseAdviceItem): string {
+  if (ex.sets && ex.reps) return `${ex.sets}组×${ex.reps}次`
+  if (ex.sets && ex.duration) return `${ex.sets}组×${ex.duration}`
+  if (ex.duration) return ex.duration
+  if (ex.reps) return `${ex.reps}次`
+  return ''
+}
 
 function toggleSpeak(key: string, text: string) {
   if (activeKey.value === key && isSpeaking.value) {
@@ -72,6 +80,12 @@ function toggleSpeak(key: string, text: string) {
           </button>
         </div>
         <p class="advice-text">{{ c.text }}</p>
+        <div v-if="c.exercises && c.exercises.length" class="exercise-list">
+          <div v-for="(ex, i) in c.exercises" :key="i" class="exercise-item">
+            <span class="ex-name">{{ ex.name }}</span>
+            <span class="ex-dose">{{ fmtItem(ex) }}</span>
+          </div>
+        </div>
         <button class="advice-btn" disabled>{{ c.btn }}</button>
       </div>
     </div>
@@ -184,6 +198,9 @@ function toggleSpeak(key: string, text: string) {
   line-height: 1.7;
   color: var(--c-text-secondary);
 }
+.orange .advice-btn {
+  color: #e08a2b;
+}
 .advice-btn {
   align-self: center;
   border: none;
@@ -201,6 +218,32 @@ function toggleSpeak(key: string, text: string) {
 }
 .orange .advice-btn {
   color: #e08a2b;
+}
+.exercise-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.exercise-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255,255,255,0.65);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+}
+.ex-name {
+  flex: 1;
+  color: #333;
+  font-weight: 500;
+}
+.ex-dose {
+  color: #2c9069;
+  font-weight: 600;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 /* TTS 错误提示 */

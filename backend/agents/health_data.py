@@ -610,10 +610,32 @@ def get_sleep_overview(user_id: int, range_days: int = 7) -> Dict[str, Any]:
         tp = plan.get("training_plan") or {}
         suggestions = sp.get("suggestions") or []
         sleep_advice = "；".join(s.get("title", "") for s in suggestions) if suggestions else _MOCK_SLEEP_ADVICE["sleep"]
-        exercise_advice = tp.get("reason") or _MOCK_SLEEP_ADVICE["exercise"]
+        # 运动建议：reason（原因说明）+ exercises（具体动作处方）合并输出
+        reason = tp.get("reason") or ""
+        exercises = tp.get("exercises") or []
+        if exercises:
+            ex_lines = []
+            for ex in exercises:
+                name = ex.get("name", "")
+                if ex.get("sets") and ex.get("reps"):
+                    ex_lines.append(f"  · {name} {ex['sets']}组×{ex['reps']}次")
+                elif ex.get("sets") and ex.get("duration_sec"):
+                    secs = ex["duration_sec"]
+                    dur = f"{secs // 60}分{secs % 60}秒" if secs >= 60 else f"{secs}秒"
+                    ex_lines.append(f"  · {name} {ex['sets']}组×{dur}")
+                elif ex.get("duration_sec"):
+                    secs = ex["duration_sec"]
+                    dur = f"{secs // 60}分{secs % 60}秒" if secs >= 60 else f"{secs}秒"
+                    ex_lines.append(f"  · {name} {dur}")
+                elif ex.get("reps"):
+                    ex_lines.append(f"  · {name} {ex['reps']}次")
+            ex_text = "推荐动作：" + ("；".join(ex_lines) if ex_lines else "")
+            exercise_advice = reason + ("。" if reason and not reason.endswith("。") else " ") + ex_text
+        else:
+            exercise_advice = reason or _MOCK_SLEEP_ADVICE["exercise"]
         _mark(sources, "advice.sleep", "derived" if suggestions else "default")
         _mark(sources, "advice.nutrition", "default")
-        _mark(sources, "advice.exercise", "derived" if tp.get("reason") else "default")
+        _mark(sources, "advice.exercise", "derived" if tp.get("reason") or exercises else "default")
     else:
         sleep_advice = _MOCK_SLEEP_ADVICE["sleep"]
         exercise_advice = _MOCK_SLEEP_ADVICE["exercise"]

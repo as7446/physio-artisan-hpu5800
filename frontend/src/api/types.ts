@@ -76,6 +76,14 @@ export interface HealthAdvice {
   exercise: string
   sleep: string
   nutrition: string
+  exercises?: ExerciseAdviceItem[]
+}
+
+export interface ExerciseAdviceItem {
+  name: string
+  sets?: number | null
+  reps?: number | null
+  duration?: string | null
 }
 
 export interface Dashboard {
